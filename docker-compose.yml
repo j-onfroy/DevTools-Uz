@@ -1,0 +1,56 @@
+# DevTools.uz — Docker Compose: postgres + backend + frontend
+# Ishga tushirish: docker compose up -d --build
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: devtools-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-devtools}
+      POSTGRES_USER: ${DB_USERNAME:-devtools}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-devtools}
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-devtools}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+    container_name: devtools-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-devtools}
+      DB_USERNAME: ${DB_USERNAME:-devtools}
+      DB_PASSWORD: ${DB_PASSWORD:-devtools}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:5173}
+      # Anthropic API kaliti — .env faylidan olinadi (5-bosqichda kerak bo'ladi)
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Build vaqtida Vite'ga API URL'ini beramiz (prod build uchun zarur,
+        # chunki dev rejimdagi proxy prod'da ishlamaydi)
+        VITE_API_URL: ${VITE_API_URL:-}
+    container_name: devtools-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "3000:3000"
+
+volumes:
+  postgres_data:

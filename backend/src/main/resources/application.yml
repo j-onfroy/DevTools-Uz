@@ -1,0 +1,47 @@
+# DevTools.uz — backend konfiguratsiyasi
+server:
+  port: 8080
+  servlet:
+    context-path: /
+
+spring:
+  application:
+    name: devtools-uz-backend
+
+  # PostgreSQL ulanishi — ENV o'zgaruvchilar orqali (docker-compose'da beriladi)
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/devtools}
+    username: ${DB_USERNAME:devtools}
+    password: ${DB_PASSWORD:devtools}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+    show-sql: false
+    open-in-view: false
+
+# Frontend manzili (CORS uchun) — vergul bilan ajratilgan
+app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000}
+  # Anthropic API kaliti — FAQAT environment variable orqali (xavfsizlik)
+  anthropic:
+    api-key: ${ANTHROPIC_API_KEY:}
+    model: claude-sonnet-4-6
+
+# Actuator — production'da kerakli endpoint'larnigina ochamiz
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  level:
+    uz.devtools: INFO
+    org.springframework.web: INFO
